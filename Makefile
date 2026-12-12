@@ -5,7 +5,9 @@ SHELL := /bin/bash
 PROJECT_NAME := mini-cloud-platform
 PROJECT_ROOT := $(CURDIR)
 
-.PHONY: help info verify lint validate status
+CONFIG_FILE ?= .env.example
+
+.PHONY: help info verify lint validate status config-check test-config
 
 help: ## Display available developer commands
 	@echo "Mini Cloud Platform"
@@ -30,7 +32,13 @@ lint: ## Validate shell script syntax and quality
 	@shellcheck scripts/verify-toolchain.sh
 	@echo "All lint checks passed."
 
-validate: lint verify ## Run all environment validation checks
+config-check: ## Validate platform configuration
+	@python3 scripts/validate_config.py --file "$(CONFIG_FILE)"
+
+test-config: ## Run configuration unit tests
+	@python3 -m unittest discover -s tests -p test_config.py -v
+
+validate: lint verify config-check test-config ## Run all environment validation checks
 	@echo "Platform validation completed successfully."
 
 status: ## Display Git, Docker and local Kubernetes status

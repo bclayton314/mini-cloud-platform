@@ -41,6 +41,8 @@ and operational commands through GNU Make.
 | `make lint` | Validate shell scripts |
 | `make validate` | Run all environment checks |
 | `make status` | Inspect local infrastructure |
+| `make config-check` | Validate platform configuration |
+| `make test-config` | Run configuration unit tests |
 
 ### Getting Started
 
@@ -56,6 +58,38 @@ application development or infrastructure provisioning.
 See [Toolchain Documentation](docs/toolchain.md)
 for additional environment information.
 
+## Configuration Management
+
+Initialize local configuration:
+
+```bash
+cp .env.example .env
+```
+
+Validate local configuration:
+
+```bash
+make config-check CONFIG_FILE=.env
+```
+
+Run configuration tests:
+
+```bash
+make test-config
+```
+
+Configuration templates are tracked in Git.
+Local configuration and sensitive values are excluded.
+
+See [Configuration Documentation](docs/configuration.md)
+for supported settings and configuration precedence.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
+
+- [x] Project foundation
+- [x] Platform Engineering toolchain
+- [x] Standardized developer workflows
+- [x] Configuration and environment management
+- [ ] Foundational CI pipeline
