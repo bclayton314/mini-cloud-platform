@@ -45,6 +45,9 @@ and operational commands through GNU Make.
 | `make config-check` | Validate platform configuration |
 | `make test-config` | Run configuration unit tests |
 | `make ci` | Run portable continuous integration checks |
+| `make setup-api` | Install Platform API dependencies |
+| `make run-api` | Start the Platform API locally |
+| `make test-api` | Run automated API tests |
 
 ### Getting Started
 
@@ -108,6 +111,30 @@ make ci
 See [CI Documentation](docs/ci.md) for workflow
 details and troubleshooting procedures.
 
+## Platform API
+
+The Platform API is a lightweight FastAPI service
+used as the initial workload for our infrastructure.
+
+Install application dependencies:
+
+    make setup-api
+
+Start the service:
+
+    make run-api
+
+Run automated API tests:
+
+    make test-api
+
+Interactive API documentation is available at:
+
+http://localhost:8000/docs
+
+See [Platform API Documentation](docs/platform-api.md)
+for additional information.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
@@ -118,4 +145,10 @@ Phase 1: Environment and foundations.
 - [x] Configuration and environment management
 - [x] Foundational CI pipeline
 
-Phase 2: Application and containerization — Upcoming.
+Phase 2: Application and containerization.
+
+- [x] First FastAPI microservice
+- [ ] Application configuration and logging
+- [ ] Production-oriented Docker image
+- [ ] Container integration and testing
+- [ ] Container image CI pipeline

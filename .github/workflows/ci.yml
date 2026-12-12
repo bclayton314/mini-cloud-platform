@@ -32,8 +32,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             make \
-            shellcheck \
-            python3
+            shellcheck
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
 
       - name: Display environment information
         run: |
@@ -41,6 +45,9 @@ jobs:
           python3 --version
           make --version
           shellcheck --version
+
+      - name: Install Platform API dependencies
+        run: make setup-api
 
       - name: Run platform CI checks
         run: make ci

@@ -6,8 +6,12 @@ PROJECT_NAME := mini-cloud-platform
 PROJECT_ROOT := $(CURDIR)
 
 CONFIG_FILE ?= .env.example
+VENV := .venv
+PYTHON := $(VENV)/bin/python
+API_REQUIREMENTS := apps/platform_api/requirements.txt
 
-.PHONY: help info verify lint validate status config-check test-config ci
+.PHONY: help info verify lint validate status \
+	config-check test-config ci setup-api run-api test-api
 
 help: ## Display available developer commands
 	@echo "Mini Cloud Platform"
@@ -38,7 +42,18 @@ config-check: ## Validate platform configuration
 test-config: ## Run configuration unit tests
 	@python3 -m unittest discover -s tests -p test_config.py -v
 
-ci: lint config-check test-config ## Run portable CI validation checks
+setup-api: ## Create the Python environment and install API dependencies
+	@python3 -m venv $(VENV)
+	@$(PYTHON) -m pip install -r $(API_REQUIREMENTS)
+	@$(PYTHON) -m pip check
+
+run-api: ## Start the local Platform API
+	@$(PYTHON) -m uvicorn apps.platform_api.main:app --host 127.0.0.1 --port 8000
+
+test-api: ## Run Platform API tests
+	@$(PYTHON) -m unittest discover -s tests -p test_platform_api.py -v
+
+ci: lint config-check test-config test-api ## Run portable CI validation checks
 	@echo "Continuous integration checks passed."
 
 validate: verify ci ## Run complete local environment validation
