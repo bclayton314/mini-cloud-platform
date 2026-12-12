@@ -1,0 +1,46 @@
+
+name: Platform CI
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Platform Foundations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install CI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make \
+            shellcheck \
+            python3
+
+      - name: Display environment information
+        run: |
+          make info
+          python3 --version
+          make --version
+          shellcheck --version
+
+      - name: Run platform CI checks
+        run: make ci

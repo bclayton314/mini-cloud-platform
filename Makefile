@@ -7,7 +7,7 @@ PROJECT_ROOT := $(CURDIR)
 
 CONFIG_FILE ?= .env.example
 
-.PHONY: help info verify lint validate status config-check test-config
+.PHONY: help info verify lint validate status config-check test-config ci
 
 help: ## Display available developer commands
 	@echo "Mini Cloud Platform"
@@ -38,7 +38,10 @@ config-check: ## Validate platform configuration
 test-config: ## Run configuration unit tests
 	@python3 -m unittest discover -s tests -p test_config.py -v
 
-validate: lint verify config-check test-config ## Run all environment validation checks
+ci: lint config-check test-config ## Run portable CI validation checks
+	@echo "Continuous integration checks passed."
+
+validate: verify ci ## Run complete local environment validation
 	@echo "Platform validation completed successfully."
 
 status: ## Display Git, Docker and local Kubernetes status

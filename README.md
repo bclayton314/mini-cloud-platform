@@ -43,6 +43,7 @@ and operational commands through GNU Make.
 | `make status` | Inspect local infrastructure |
 | `make config-check` | Validate platform configuration |
 | `make test-config` | Run configuration unit tests |
+| `make ci` | Run portable continuous integration checks |
 
 ### Getting Started
 
@@ -84,6 +85,28 @@ Local configuration and sensitive values are excluded.
 See [Configuration Documentation](docs/configuration.md)
 for supported settings and configuration precedence.
 
+## Continuous Integration
+
+GitHub Actions automatically validates changes
+pushed to the main branch and pull requests
+targeting main.
+
+The pipeline validates:
+
+- Bash script syntax.
+- ShellCheck static analysis.
+- Platform configuration.
+- Configuration unit tests.
+
+Reproduce the CI workflow locally:
+
+```bash
+make ci
+```
+
+See [CI Documentation](docs/ci.md) for workflow
+details and troubleshooting procedures.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
@@ -92,4 +115,6 @@ Phase 1: Environment and foundations.
 - [x] Platform Engineering toolchain
 - [x] Standardized developer workflows
 - [x] Configuration and environment management
-- [ ] Foundational CI pipeline
+- [x] Foundational CI pipeline
+
+Phase 2: Application and containerization — Upcoming.
