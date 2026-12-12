@@ -28,6 +28,34 @@ Engineering practices.
 - Grafana
 - Argo CD
 
+## Developer Workflows
+
+The platform provides standardized development
+and operational commands through GNU Make.
+
+| Command | Description |
+|---------|-------------|
+| `make help` | List available commands |
+| `make info` | Display environment information |
+| `make verify` | Verify required tools |
+| `make lint` | Validate shell scripts |
+| `make validate` | Run all environment checks |
+| `make status` | Inspect local infrastructure |
+
+### Getting Started
+
+After installing the required toolchain, run:
+
+```bash
+make validate
+```
+
+All validation checks should pass before beginning
+application development or infrastructure provisioning.
+
+See [Toolchain Documentation](docs/toolchain.md)
+for additional environment information.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
