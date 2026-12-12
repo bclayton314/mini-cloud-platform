@@ -1,4 +1,5 @@
 # Mini Cloud Platform
+[![Platform CI](https://github.com/bclayton314/mini-cloud-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/bclayton314/mini-cloud-platform/actions/workflows/ci.yml)
 
 A miniature Internal Developer Platform designed to
 demonstrate modern Cloud, DevOps, and Platform
