@@ -40,6 +40,8 @@ The service listens on:
 | GET | /health | Basic service health |
 | GET | /docs | Interactive API documentation |
 | GET | /openapi.json | OpenAPI schema |
+| GET | /live | Application liveness |
+| GET | /ready | Application readiness |
 
 ## Automated Testing
 
@@ -62,9 +64,29 @@ and excluded from version control.
 
 ## Current Limitations
 
-The service currently provides basic metadata and
-health endpoints.
-
 Runtime configuration, structured logging,
-readiness checks, containerization, authentication
-and observability will be introduced in later phases.
+liveness and readiness endpoints are implemented.
+
+Containerization, external dependency checks,
+authentication and centralized observability
+will be introduced in later phases.
+
+See [Application Runtime](application-runtime.md)
+for runtime configuration and logging details.
+
+## Application Runtime
+
+The Platform API supports validated runtime
+configuration, structured JSON logging, and
+separate liveness and readiness endpoints.
+
+Start with local configuration:
+
+    make run-api CONFIG_FILE=.env
+
+Override the application port:
+
+    APP_PORT=9000 make run-api
+
+See [Application Runtime Documentation](docs/application-runtime.md)
+for configuration, logging and health endpoint details.

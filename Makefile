@@ -47,8 +47,8 @@ setup-api: ## Create the Python environment and install API dependencies
 	@$(PYTHON) -m pip install -r $(API_REQUIREMENTS)
 	@$(PYTHON) -m pip check
 
-run-api: ## Start the local Platform API
-	@$(PYTHON) -m uvicorn apps.platform_api.main:app --host 127.0.0.1 --port 8000
+run-api: ## Start the Platform API with validated configuration
+	@$(PYTHON) -m apps.platform_api.run --file "$(CONFIG_FILE)"
 
 test-api: ## Run Platform API tests
 	@$(PYTHON) -m unittest discover -s tests -p test_platform_api.py -v
