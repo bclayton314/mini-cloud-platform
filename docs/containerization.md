@@ -81,3 +81,12 @@ Example host port override:
 - Automated container integration tests are upcoming.
 - Images are not yet published to a registry.
 - Kubernetes deployment is not yet implemented.
+
+## Integration Testing
+
+Build and test the container image:
+
+    make build-image && make test-container
+
+See [Container Integration Testing](container-testing.md)
+for validation coverage and troubleshooting.

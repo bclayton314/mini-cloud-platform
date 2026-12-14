@@ -23,7 +23,7 @@ PYTHON_VERSION ?= 3.14
 .PHONY: help info verify lint validate status \
 	config-check test-config ci setup-api run-api test-api \
 	build-image run-container container-logs \
-	stop-container remove-container
+	stop-container remove-container test-container
 
 help: ## Display available developer commands
 	@echo "Mini Cloud Platform"
@@ -44,8 +44,9 @@ verify: ## Verify the required platform engineering tools
 lint: ## Validate shell script syntax and quality
 	@echo "Checking Bash syntax..."
 	@bash -n scripts/verify-toolchain.sh
+	@bash -n scripts/verify-container.sh
 	@echo "Running ShellCheck..."
-	@shellcheck scripts/verify-toolchain.sh
+	@shellcheck scripts/verify-toolchain.sh scripts/verify-container.sh
 	@echo "All lint checks passed."
 
 config-check: ## Validate platform configuration
@@ -89,6 +90,9 @@ stop-container: ## Gracefully stop the Platform API container
 remove-container: ## Remove the stopped Platform API container
 	@docker rm $(CONTAINER_NAME)
 
+test-container: ## Run container integration tests
+	@bash scripts/verify-container.sh "$(IMAGE)"
+	
 ci: lint config-check test-config test-api ## Run portable CI validation checks
 	@echo "Continuous integration checks passed."
 

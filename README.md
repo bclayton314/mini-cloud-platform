@@ -53,6 +53,7 @@ and operational commands through GNU Make.
 | `make container-logs` | Inspect container logs |
 | `make stop-container` | Gracefully stop the container |
 | `make remove-container` | Remove the stopped container |
+| `make test-container` | Run container integration tests |
 
 ### Getting Started
 
@@ -163,6 +164,23 @@ and container health checks.
 See [Containerization Documentation](docs/containerization.md)
 for additional information.
 
+## Container Integration Testing
+
+Build and validate the packaged Platform API:
+
+    make build-image && make test-container
+
+The integration suite verifies container
+networking, HTTP responses, health checks,
+runtime permissions, logging, configuration
+overrides and graceful shutdown.
+
+Temporary test containers are automatically
+removed after execution.
+
+See [Container Testing Documentation](docs/container-testing.md)
+for additional information.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
@@ -178,5 +196,5 @@ Phase 2: Application and containerization.
 - [x] First FastAPI microservice
 - [x] Application configuration and logging
 - [x] Production-oriented Docker image
-- [ ] Container integration and testing
+- [x] Container integration and testing
 - [ ] Container image CI pipeline
