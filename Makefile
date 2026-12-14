@@ -10,14 +10,26 @@ VENV := .venv
 PYTHON := $(VENV)/bin/python
 API_REQUIREMENTS := apps/platform_api/requirements.txt
 
+IMAGE_NAME ?= platform-api
+IMAGE_TAG ?= 0.2.0
+IMAGE := $(IMAGE_NAME):$(IMAGE_TAG)
+
+CONTAINER_NAME ?= platform-api
+HOST_PORT ?= 8000
+CONTAINER_PORT ?= 8000
+
+PYTHON_VERSION ?= 3.14
+
 .PHONY: help info verify lint validate status \
-	config-check test-config ci setup-api run-api test-api
+	config-check test-config ci setup-api run-api test-api \
+	build-image run-container container-logs \
+	stop-container remove-container
 
 help: ## Display available developer commands
 	@echo "Mini Cloud Platform"
 	@echo ""
 	@echo "Available commands:"
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  make %-15s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  make %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 info: ## Display project and environment information
 	@echo "Project: $(PROJECT_NAME)"
@@ -52,6 +64,30 @@ run-api: ## Start the Platform API with validated configuration
 
 test-api: ## Run Platform API tests
 	@$(PYTHON) -m unittest discover -s tests -p test_platform_api.py -v
+
+build-image: ## Build the Platform API Docker image
+	@docker build --pull \
+		--build-arg PYTHON_VERSION=$(PYTHON_VERSION) \
+		-f apps/platform_api/Dockerfile \
+		-t $(IMAGE) .
+
+run-container: ## Start the Platform API container
+	@docker run -d \
+		--name $(CONTAINER_NAME) \
+		-p 127.0.0.1:$(HOST_PORT):$(CONTAINER_PORT) \
+		-e APP_PORT=$(CONTAINER_PORT) \
+		-e PLATFORM_ENV=development \
+		-e LOG_LEVEL=INFO \
+		$(IMAGE)
+
+container-logs: ## Display recent Platform API container logs
+	@docker logs --tail 50 $(CONTAINER_NAME)
+
+stop-container: ## Gracefully stop the Platform API container
+	@docker stop --time 10 $(CONTAINER_NAME)
+
+remove-container: ## Remove the stopped Platform API container
+	@docker rm $(CONTAINER_NAME)
 
 ci: lint config-check test-config test-api ## Run portable CI validation checks
 	@echo "Continuous integration checks passed."

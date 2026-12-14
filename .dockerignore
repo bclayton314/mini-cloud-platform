@@ -1,0 +1,53 @@
+# Version control
+.git
+.gitignore
+
+# Local Python environments and caches
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+.coverage
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/.aws
+**/.kube
+**/kubeconfig
+**/kubeconfig.yaml
+
+# Terraform artifacts
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/*.tfvars.json
+**/*.tfplan
+
+# Unnecessary project files
+.github
+docs
+tests
+infrastructure
+observability
+platform
+README.md
+Makefile
+
+# Editors and operating systems
+.vscode
+.idea
+**/.DS_Store
+
+# Logs
+**/*.log
+
+!.env.example

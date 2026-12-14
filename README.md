@@ -48,6 +48,11 @@ and operational commands through GNU Make.
 | `make setup-api` | Install Platform API dependencies |
 | `make run-api` | Start the Platform API locally |
 | `make test-api` | Run automated API tests |
+| `make build-image` | Build the Platform API Docker image |
+| `make run-container` | Start the local API container |
+| `make container-logs` | Inspect container logs |
+| `make stop-container` | Gracefully stop the container |
+| `make remove-container` | Remove the stopped container |
 
 ### Getting Started
 
@@ -135,6 +140,29 @@ http://localhost:8000/docs
 See [Platform API Documentation](docs/platform-api.md)
 for additional information.
 
+## Containerization
+
+Build and run the Platform API using Docker:
+
+    make build-image
+    make run-container
+
+Inspect container logs:
+
+    make container-logs
+
+Stop and remove the container:
+
+    make stop-container
+    make remove-container
+
+The image runs as a non-root user and supports
+runtime configuration, structured logging,
+and container health checks.
+
+See [Containerization Documentation](docs/containerization.md)
+for additional information.
+
 ## Project Status
 
 Phase 1: Environment and foundations.
@@ -148,7 +176,7 @@ Phase 1: Environment and foundations.
 Phase 2: Application and containerization.
 
 - [x] First FastAPI microservice
-- [ ] Application configuration and logging
-- [ ] Production-oriented Docker image
+- [x] Application configuration and logging
+- [x] Production-oriented Docker image
 - [ ] Container integration and testing
 - [ ] Container image CI pipeline
