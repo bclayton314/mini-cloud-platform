@@ -1,5 +1,5 @@
 # Mini Cloud Platform — Command Reference
-Cumulative edition: Steps 1–5 (December 2026)
+Cumulative edition: Steps 1–10 (December 2026)
 
 Commands run in Ubuntu unless marked PowerShell. Replace example paths and versions as needed. Commands that install software or modify system state should be reviewed first.
 
@@ -155,3 +155,159 @@ Commands run in Ubuntu unless marked PowerShell. Replace example paths and versi
 | `git diff --ignore-space-at-eol -- scripts/verify-toolchain.sh` | Ignore end-of-line whitespace differences when investigating changes. |
 
 GitHub Actions: inspect the Actions tab, select a workflow run and expand the failed step to examine logs. The workflow uses push, pull_request and workflow_dispatch events; no cloud credentials are required.
+
+## Step 6 — First FastAPI microservice
+| Command | Purpose |
+|---|---|
+| `mkdir -p apps/platform_api` | Create the Python service directory and any missing parents. |
+| `touch apps/__init__.py apps/platform_api/__init__.py` | Create package marker files without overwriting existing contents. |
+| `python3 -m venv .venv` | Create an isolated Python environment. |
+| `source .venv/bin/activate` | Activate the virtual environment in the current Bash shell. |
+| `command -v python` | Identify the interpreter selected through PATH. |
+| `python -m pip --version` | Verify pip belongs to the selected interpreter. |
+| `python -m pip install --upgrade pip` | Update pip inside the selected environment. |
+| `python -m pip install -r apps/platform_api/requirements.in` | Install the declared direct dependencies and resolve transitive dependencies. |
+| `python -m pip check` | Check installed packages for incompatible or missing declared dependencies. |
+| `python -m pip freeze > apps/platform_api/requirements.txt` | Capture installed package versions in a requirements file; this is an environment snapshot, not a universal lockfile. |
+| `python -m uvicorn apps.platform_api.main:app --host 127.0.0.1 --port 8000` | Start the ASGI server using the application object in the specified module. |
+| `curl -fsS http://127.0.0.1:8000/` | Request service metadata and fail on HTTP errors. |
+| `curl -i http://127.0.0.1:8000/health` | Inspect HTTP response headers, status and body. |
+| `curl -fsS http://127.0.0.1:8000/openapi.json` | Retrieve generated OpenAPI schema. |
+| `ss -ltnp` | Inspect listening TCP sockets and process information when available. |
+| `python -m unittest discover -s tests -p test_platform_api.py -v` | Run API tests verbosely with the active interpreter. |
+| `deactivate` | Restore the shell's original PATH after virtual environment use. |
+| `make setup-api` | Create the service virtual environment and install recorded dependencies. |
+| `make run-api` | Start the local API through the standardized Make interface. |
+| `make test-api` | Execute API tests using the explicit virtual environment interpreter. |
+| `make ci` | Run existing portable checks plus API tests after Step 6. |
+| `git check-ignore .venv/` | Confirm the virtual environment is excluded from version control. |
+
+Operational note: Ctrl+C stops the foreground Uvicorn server. Run curl from a second terminal while the server is running. The local server binds to loopback only; Docker networking and external binding are introduced later. GitHub Actions must install the service dependencies before invoking the expanded CI target. Use the same Python minor version in CI as the environment that produced requirements.txt.
+
+## Step 6 follow-up — Git review and shutdown
+
+| Command | Purpose |
+|---|---|
+| `git add .` | Stage additions, modifications and deletions under the current directory, subject to ignore rules. Prefer explicit staging for this project. |
+| `git add -A` | Stage changes throughout the repository. |
+| `git add -u` | Stage changes and deletions to tracked files. |
+| `git add -p` | Select individual diff hunks interactively. |
+| `git diff --cached --stat` | Summarize staged file changes; check scope and unexpected files. |
+| `git diff --cached --check` | Detect newly introduced whitespace errors and conflict markers; not a secret scanner. |
+| `git diff --cached` | Review actual staged changes against HEAD. |
+| `git diff HEAD` | Compare tracked working-tree content against HEAD. |
+| `git show HEAD` | Inspect latest commit metadata and patch. |
+| `git status -sb` | Compact branch and working-tree status. |
+| `git restore --staged path/to/file` | Unstage a file without discarding its local changes. |
+| `git restore --staged .` | Unstage changes under the current directory without discarding local edits. |
+| `ss -ltnp` | Inspect listening TCP sockets; confirm the application has stopped after Ctrl+C. |
+| `wsl --shutdown` (PowerShell) | Stop all WSL distributions after saving work and quitting Docker Desktop; interrupts workloads but does not delete files. |
+| `wsl -d Ubuntu --cd ~` (PowerShell) | Enter Ubuntu in its Linux home directory. |
+| `code .` | Open current Linux project directory in WSL-connected VS Code. |
+
+Restart: start Docker Desktop, enter Ubuntu, open the repository, then run `git status`, `make status`, and `make validate`. Local shutdown does not stop future AWS resources.
+
+## Step 7 — Runtime configuration, logging and probes
+
+| Command | Purpose |
+|---|---|
+| `make run-api CONFIG_FILE=.env` | Start the API using private local configuration; process environment overrides file values. |
+| `APP_PORT=9000 LOG_LEVEL=INFO make run-api` | Supply temporary runtime port and logging-level overrides. |
+| `APP_PORT=70000 make run-api` | Intentionally reject an invalid port before binding a socket. |
+| `.venv/bin/python -m apps.platform_api.run --file .env.example` | Invoke the application launcher directly using the isolated Python interpreter. |
+| `curl -i http://127.0.0.1:8000/live` | Inspect liveness status and response headers. |
+| `curl -i http://127.0.0.1:8000/ready` | Inspect readiness status; HTTP 503 means not ready. |
+| `curl -fsS http://127.0.0.1:9000/health` | Verify the configured port is actually used. |
+| `curl -i http://127.0.0.1:8000/unknown` | Generate a 404 response for logging inspection. |
+| `make test-api` | Run API tests, including startup, liveness and readiness. |
+| `make ci` | Execute portable configuration, lint and API checks. |
+| `make validate` | Execute local toolchain and portable CI checks. |
+
+Stop the foreground server with Ctrl+C before starting another instance on the same port. JSON application logs are written to stdout; Uvicorn lifecycle logs remain separate. Readiness is currently an in-process startup/shutdown flag, not an external dependency check. Kubernetes will consume these endpoints later.
+
+## Step 8 — Production-oriented Docker image
+
+Run from the repository root in Ubuntu. Match the Python minor version to Step 6 and CI. Stop the local Uvicorn server before publishing port 8000.
+
+| Command | Purpose |
+|---|---|
+| `docker build --pull -f apps/platform_api/Dockerfile -t platform-api:0.2.0 .` | Build a tagged image using the repository as context; check for a newer base image. |
+| `docker build --build-arg PYTHON_VERSION=3.14 -f apps/platform_api/Dockerfile -t platform-api:0.2.0 .` | Override the build-time Python minor version. |
+| `docker image ls platform-api` | List local image tags and sizes. |
+| `docker image history platform-api:0.2.0` | Inspect image layer history and sizes. |
+| `docker image inspect --format '{{.Config.User}}' platform-api:0.2.0` | Inspect configured runtime user; expect 10001:10001. |
+| `docker run -d --name platform-api -p 127.0.0.1:8000:8000 -e PLATFORM_ENV=production -e LOG_LEVEL=INFO platform-api:0.2.0` | Start a named detached container with loopback-only host port publishing and runtime configuration. |
+| `docker ps --filter name=platform-api` | List matching running containers and health status. |
+| `docker ps -a --filter name=platform-api` | Include stopped containers during troubleshooting. |
+| `docker inspect --format '{{.State.Health.Status}}' platform-api` | Inspect Docker health status (starting, healthy, unhealthy). |
+| `docker inspect --format '{{json .State.Health}}' platform-api` | Inspect health-check details and recent results. |
+| `docker exec platform-api id` | Confirm actual Linux user/group IDs inside the running container. |
+| `docker exec platform-api python -c 'import os; print(os.getpid(), os.getuid())'` | Inspect PID and UID of a newly executed process. |
+| `docker port platform-api` | Display published port mappings. |
+| `docker logs --tail 20 platform-api` | Inspect recent application and server output. |
+| `docker logs -f platform-api` | Follow container output; Ctrl+C stops following, not the container. |
+| `docker stop --time 10 platform-api` | Request graceful termination, with forced termination after the timeout if necessary. |
+| `docker rm platform-api` | Remove the stopped named container without removing its image. |
+| `docker run --rm -d --name platform-api-alt -p 127.0.0.1:9000:9000 -e APP_PORT=9000 platform-api:0.2.0` | Run the same image with an alternative internal and published port. |
+| `curl -fsS http://127.0.0.1:8000/ready \| jq` | Verify HTTP readiness through the published port. |
+| `make build-image` | Build the versioned Platform API image. |
+| `make run-container` | Start the named local container. |
+| `make container-logs` | Inspect recent container logs. |
+| `make stop-container` | Gracefully stop the named container. |
+| `make remove-container` | Remove the stopped named container. |
+
+Dockerfile instructions: FROM selects base; ARG supplies build-time configuration; ENV sets defaults; WORKDIR sets working directory; RUN builds layers; COPY includes selected files; USER sets runtime identity; EXPOSE documents the intended port; HEALTHCHECK probes runtime health; exec-form CMD starts the process directly. Docker health status alone does not restart an unhealthy container. The image tag is not immutable; digest pinning and dependency separation remain future improvements. Never include private .env, credentials, or Terraform state in the build context. Keep the final !.env.example exception after broader ignore patterns.
+
+
+## Step 9 — Container integration testing
+
+| Command | Purpose |
+|---|---|
+| `docker create -p 127.0.0.1::8000 IMAGE` | Create a stopped container with a dynamically allocated loopback host port when started. |
+| `docker start CONTAINER` | Start a previously created container. |
+| `docker port CONTAINER 8000/tcp` | Discover the published host address and port. |
+| `docker inspect --format '{{.State.Running}}' CONTAINER` | Verify the container process is running. |
+| `docker inspect --format '{{.State.ExitCode}}' CONTAINER` | Inspect the process exit status. |
+| `docker wait CONTAINER` | Wait for termination and print the container exit status. |
+| `timeout 15s docker wait CONTAINER` | Bound waiting time; timeout normally returns 124 if exceeded. |
+| `curl -fsS --max-time 5 URL` | Bound HTTP request time and fail on HTTP errors. |
+| `curl -sS -o /dev/null -w '%{http_code}' URL` | Print HTTP status without response body. |
+| `jq -e FILTER` | Return failure for false/null or no result; useful for assertions. |
+| `jq -Rse FILTER` | Read raw text, slurp into one string and use result-sensitive exit status. |
+| `docker exec CONTAINER id -u` | Check effective UID of a newly executed process. |
+| `docker exec CONTAINER id -g` | Check effective GID of a newly executed process. |
+| `docker rm -f CONTAINER` | Force-remove a specifically identified test container; do not use on unrelated workloads. |
+| `trap cleanup EXIT` | Execute cleanup when the shell exits, including ordinary failures. |
+| `trap 'exit 130' INT` | Convert Ctrl+C into a shell exit so cleanup runs. |
+| `set -Eeuo pipefail` | Enable error propagation, unset-variable checking and pipeline failure detection. |
+| `SECONDS` | Bash elapsed-time variable used for bounded polling. |
+| `make test-container` | Test an existing image using the integration script. |
+| `make test-container IMAGE_TAG=0.2.0` | Select the image tag to test. |
+| `WAIT_SECONDS=120 make test-container` | Extend readiness and health polling deadlines. |
+| `make build-image && make test-container` | Build and test the current source as a container artifact. |
+
+The test script owns only the container IDs it creates. It preserves images and unrelated containers, prints diagnostics on failure, and uses temporary host ports. Docker health checks and HTTP readiness are distinct. A configuration failure must exit 1 and report the expected validation message. A graceful shutdown requires the shutdown log and an acceptable process exit status (0 or 143 for this launcher). EXIT traps cannot run after SIGKILL or a machine power loss.
+
+
+## Step 10 — Container CI and build traceability
+
+| Command or setting | Purpose |
+|---|---|
+| `git rev-parse HEAD` | Print full commit identifier for checked-out source. |
+| `git rev-parse --short HEAD` | Print abbreviated commit identifier. |
+| `IMAGE_TAG="sha-$(git rev-parse --short HEAD)"` | Assign a source-derived tag to a shell variable. |
+| `make build-image IMAGE_TAG="$IMAGE_TAG"` | Build image under a selected tag. |
+| `make test-container IMAGE_TAG="$IMAGE_TAG"` | Validate that same tagged image. |
+| `docker image inspect "platform-api:$IMAGE_TAG"` | Inspect local image metadata, including ID, runtime configuration and layers. |
+| `docker image history "platform-api:$IMAGE_TAG"` | Inspect build history. |
+| `mkdir -p reports` | Create diagnostic report directory. |
+| `make build-image 2>&1 \| tee reports/build.log` | Display combined output and save it to a report; use pipefail to preserve build failure. |
+| `set -o pipefail` | Return a nonzero pipeline status when any pipeline component fails. |
+| `git rev-parse HEAD > reports/source-commit.txt` | Record the checked-out revision. |
+| `docker image rm "platform-api:$IMAGE_TAG"` | Remove the selected local tag when no longer needed; avoid deleting images used by workloads. |
+| `needs: validate` | GitHub Actions job dependency; normally skip dependent job if prerequisite fails. |
+| `shell: bash` | Explicit GitHub Actions Bash shell enables fail-fast and pipefail. |
+| `if: ${{ !cancelled() }}` | Run report upload after success or failure, unless workflow cancelled. |
+| `actions/upload-artifact@v4` | Preserve workflow files for download; not a container registry. |
+
+GitHub Actions reports are available under the workflow run's Artifacts section. Source validation and container validation use independent runners. An image built in one job is not automatically present in another job. The commit tag identifies source, not necessarily identical image bytes. The CI image is not pushed to a registry in Step 10. Review reports for sensitive content before uploading them; do not log credentials.
