@@ -90,3 +90,14 @@ Build and test the container image:
 
 See [Container Integration Testing](container-testing.md)
 for validation coverage and troubleshooting.
+
+## Continuous Integration
+
+GitHub Actions automatically builds and validates
+the Platform API container image.
+
+CI images use commit-based tags for source traceability.
+
+Images are not yet published to a container registry.
+
+See [CI Documentation](ci.md) for additional details.
