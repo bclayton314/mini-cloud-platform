@@ -84,11 +84,13 @@ When integration tests fail:
 
 ## Current Scope
 
-Container integration tests run locally.
+Container integration tests execute locally and
+within GitHub Actions.
 
-The existing CI pipeline performs static
-analysis on the integration script.
+The CI pipeline builds a commit-tagged image
+and runs the same integration test script used
+in the local development environment.
 
-Automated container builds and integration
-testing in GitHub Actions will be introduced
-in the next project step.
+Diagnostic reports are uploaded as workflow artifacts.
+
+See [CI Documentation](ci.md) for workflow details.
