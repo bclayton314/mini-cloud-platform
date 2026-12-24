@@ -49,5 +49,6 @@ Makefile
 
 # Logs
 **/*.log
+reports/
 
 !.env.example

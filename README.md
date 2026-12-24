@@ -95,27 +95,39 @@ Local configuration and sensitive values are excluded.
 See [Configuration Documentation](docs/configuration.md)
 for supported settings and configuration precedence.
 
+
 ## Continuous Integration
 
 GitHub Actions automatically validates changes
-pushed to the main branch and pull requests
-targeting main.
+pushed to main and pull requests targeting main.
 
-The pipeline validates:
+The pipeline consists of two dependent jobs:
 
-- Bash script syntax.
-- ShellCheck static analysis.
+1. Source code and configuration validation.
+2. Docker image build and container integration testing.
+
+CI validates:
+
+- Bash syntax and ShellCheck.
 - Platform configuration.
-- Configuration unit tests.
+- 18 automated Python tests.
+- 10 container integration checks.
 
-Reproduce the CI workflow locally:
+Container images are tagged with the Git commit SHA
+for build traceability.
 
-```bash
-make ci
-```
+Build logs, image metadata and integration test
+reports are retained as workflow artifacts.
 
-See [CI Documentation](docs/ci.md) for workflow
-details and troubleshooting procedures.
+Reproduce the validation locally:
+
+    make ci
+    make build-image
+    make test-container
+
+See [CI Documentation](docs/ci.md) for additional
+workflow and troubleshooting information.
+
 
 ## Platform API
 
