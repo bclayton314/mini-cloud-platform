@@ -1,5 +1,5 @@
 # Mini Cloud Platform — Command Reference
-Cumulative edition: Steps 1–10 (December 2026)
+Cumulative edition: Steps 1–11 (December 2026)
 
 Commands run in Ubuntu unless marked PowerShell. Replace example paths and versions as needed. Commands that install software or modify system state should be reviewed first.
 
@@ -311,3 +311,45 @@ The test script owns only the container IDs it creates. It preserves images and 
 | `actions/upload-artifact@v4` | Preserve workflow files for download; not a container registry. |
 
 GitHub Actions reports are available under the workflow run's Artifacts section. Source validation and container validation use independent runners. An image built in one job is not automatically present in another job. The commit tag identifies source, not necessarily identical image bytes. The CI image is not pushed to a registry in Step 10. Review reports for sensitive content before uploading them; do not log credentials.
+
+
+## Step 11 — Kubernetes architecture and local kind cluster
+
+Run from the repository root in WSL Ubuntu. Our cluster is named mini-cloud; its context is kind-mini-cloud. The project-specific kubeconfig is .kube/config (ignored by Git and sensitive). All kubectl commands below explicitly select both that file and context, rather than relying on the active global context.
+
+| Command | Purpose |
+|---|---|
+| `kind version` | Inspect the installed kind version. |
+| `kubectl version --client` | Inspect kubectl without contacting any cluster. |
+| `kind get clusters` | List kind clusters on the selected container provider. |
+| `docker info --format 'CPUs: {{.NCPU}}, Memory: {{.MemTotal}} bytes'` | Inspect Docker engine resource capacity. |
+| `free -h` | Show Linux memory usage in human-readable units. |
+| `install -d -m 700 .kube` | Create a private directory for cluster access configuration. |
+| `git check-ignore .kube/config` | Verify kubeconfig is ignored before creating it. |
+| `kind create cluster --name mini-cloud --config infrastructure/kubernetes/kind-config.yaml --kubeconfig "$PWD/.kube/config" --wait 5m` | Provision the named multi-node cluster and wait for control-plane readiness. |
+| `chmod 600 .kube/config` | Restrict kubeconfig permissions to its owner. |
+| `kind get nodes --name mini-cloud` | List Docker containers acting as Kubernetes nodes. |
+| `docker ps --filter label=io.x-k8s.kind.cluster=mini-cloud` | Inspect only the named kind cluster's containers. |
+| `kubectl --kubeconfig .kube/config config get-contexts` | Inspect contexts in the project-specific config. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud version` | Compare client and API server versions. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud cluster-info` | Display cluster endpoints. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud get --raw=/readyz` | Request API server readiness. Expect ok. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud wait --for=condition=Ready nodes --all --timeout=180s` | Wait for all cluster nodes to become Ready. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud get nodes -o wide` | Inspect node roles, status, versions, IPs and runtime. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud get pods -A -o wide` | Inspect Pods across every namespace, including placement and Pod IPs. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud -n kube-system rollout status deployment/coredns --timeout=180s` | Wait for CoreDNS deployment availability; this does not prove DNS resolution end-to-end. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud describe node mini-cloud-worker` | Inspect worker conditions, capacity, allocated resources and events. |
+| `kubectl --kubeconfig .kube/config --context kind-mini-cloud get events -A --sort-by=.lastTimestamp` | Review cluster events in timestamp order where available. |
+| `docker exec mini-cloud-worker crictl ps` | Inspect running CRI-managed containers on the worker node. |
+| `docker network inspect kind` | Inspect kind's Docker bridge network; distinct from the Pod and Service networks. |
+| `kind export logs reports/kind --name mini-cloud` | Export local node diagnostics; inspect for sensitive data and do not publish unreviewed. |
+| `KUBECONFIG="$PWD/.kube/config" kind delete cluster --name mini-cloud` | Destroy only this local cluster and its workloads, including ephemeral state. |
+| `make cluster-up` | Create the project cluster using its version-controlled configuration. |
+| `make cluster-status` | Inspect project node and Pod status with explicit kubeconfig/context. |
+| `make cluster-check` | Verify API readiness, node readiness and CoreDNS deployment rollout. |
+| `make cluster-down` | Destroy the named local cluster; this is not a pause operation. |
+| `make -n cluster-up` | Preview the cluster creation recipe. |
+
+The configuration pins node image v1.37.0 by the digest published for kind v0.33.0. kubectl should be within one minor release of the API server. A control-plane node runs core control-plane components; a worker hosts application workloads. kind uses Docker containers as nodes and containerd inside them to run Kubernetes workloads. The host Docker bridge, Pod network and Service virtual IP space are distinct. API readiness, node Ready status and CoreDNS deployment availability are useful baseline checks but do not prove all workload networking paths. No application Pods are deployed in Step 11.
+
+For shutdown in this disposable phase, run make cluster-down before quitting Docker Desktop and WSL. Deletion loses cluster-local workload state. Recreate with make cluster-up and check with make cluster-check; normal Docker images and Git source remain available. Do not include cluster-dependent targets in portable make ci or make validate yet.
