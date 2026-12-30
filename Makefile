@@ -20,6 +20,13 @@ CONTAINER_PORT ?= 8000
 
 PYTHON_VERSION ?= 3.14
 
+CLUSTER_NAME := mini-cloud
+KIND_CONFIG := infrastructure/kubernetes/kind-config.yaml
+KUBE_CONFIG := $(PROJECT_ROOT)/.kube/config
+KUBE_CONTEXT := kind-$(CLUSTER_NAME)
+
+KUBECTL := kubectl --kubeconfig "$(KUBE_CONFIG)" --context "$(KUBE_CONTEXT)"
+
 .PHONY: help info verify lint validate status \
 	config-check test-config ci setup-api run-api test-api \
 	build-image run-container container-logs \
